@@ -4,12 +4,11 @@ import { GameBoard } from './components/GameBoard';
 import { GameOverModal } from './components/GameOverModal';
 import { HomeScreen } from './components/HomeScreen';
 import { LeaderboardModal } from './components/LeaderboardModal';
-import { MonetagAdOverlay } from './components/MonetagAdOverlay';
 import { ThemeModal } from './components/ThemeModal';
 import { TracksStatsModal } from './components/TracksStatsModal';
 import { audioEngine } from './game/audio';
 import { applyRevive, createInitialStats } from './game/engine';
-import { initMonetagSdk, tryShowLiveMonetagAd, type MonetagAdType } from './game/monetag';
+import { initMonetagSdk, showRewardedReviveAd } from './game/monetag';
 import { loadProgress, recordRunResult, saveProgress } from './game/storage';
 import type { GameMode, GameState, PersistedProgress, RunStats, ThemeId } from './types/game';
 
@@ -34,7 +33,8 @@ export default function App() {
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
-  const [activeAd, setActiveAd] = useState<MonetagAdType | null>(null);
+  const [reviveLoading, setReviveLoading] = useState(false);
+  const [reviveMessage, setReviveMessage] = useState<string | null>(null);
 
   useEffect(() => {
     initMonetagSdk();
@@ -52,7 +52,8 @@ export default function App() {
     setThemesOpen(false);
     setStatsOpen(false);
     setLeaderboardOpen(false);
-    setActiveAd(null);
+    setReviveLoading(false);
+    setReviveMessage(null);
     setStats(createInitialStats(progress.bestScore, progress.selectedMode));
     setRunKey((k) => k + 1);
     setGameState('playing');
@@ -63,12 +64,15 @@ export default function App() {
     setThemesOpen(false);
     setStatsOpen(false);
     setLeaderboardOpen(false);
-    setActiveAd(null);
+    setReviveLoading(false);
+    setReviveMessage(null);
     setGameState('title');
   }, []);
 
   const handleGameOver = useCallback((finalStats: RunStats) => {
     setStats(finalStats);
+    setReviveLoading(false);
+    setReviveMessage(null);
     setGameState('gameover');
     setProgress((prev) =>
       recordRunResult(prev, prev.selectedTheme, finalStats.score, finalStats.hits, finalStats.maxCombo)
@@ -76,33 +80,26 @@ export default function App() {
   }, []);
 
   const executeRevive = useCallback(() => {
+    setReviveMessage(null);
     setStats((prev) => applyRevive(prev));
     setReviveTrigger((c) => c + 1);
     setGameState('playing');
   }, []);
 
-  const handleReviveRequest = useCallback(() => {
-    if (stats.revivedUsed) return;
+  const handleReviveRequest = useCallback(async () => {
+    if (stats.revivedUsed || reviveLoading) return;
     audioEngine.playUiClick();
-    void tryShowLiveMonetagAd('rewarded').then((handledByLiveSdk) => {
-      if (handledByLiveSdk) {
-        executeRevive();
-      } else {
-        setActiveAd('rewarded');
-      }
-    });
-  }, [executeRevive, stats.revivedUsed]);
+    setReviveLoading(true);
+    setReviveMessage(null);
 
-  const handleAdComplete = useCallback(
-    (rewarded: boolean) => {
-      const finishedType = activeAd;
-      setActiveAd(null);
-      if (finishedType === 'rewarded' && rewarded) {
-        executeRevive();
-      }
-    },
-    [activeAd, executeRevive]
-  );
+    const outcome = await showRewardedReviveAd();
+    setReviveLoading(false);
+    if (outcome.ok) {
+      executeRevive();
+    } else {
+      setReviveMessage(outcome.message);
+    }
+  }, [executeRevive, reviveLoading, stats.revivedUsed]);
 
   const handleSelectTheme = useCallback((themeId: ThemeId) => {
     audioEngine.playUiClick();
@@ -157,7 +154,7 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeAd) return;
+      if (reviveLoading) return;
       if (themesOpen || statsOpen || leaderboardOpen) {
         if (e.key === 'Escape') {
           setThemesOpen(false);
@@ -177,7 +174,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeAd, gameState, handlePauseToggle, leaderboardOpen, startNewGame, statsOpen, themesOpen]);
+  }, [gameState, handlePauseToggle, leaderboardOpen, reviveLoading, startNewGame, statsOpen, themesOpen]);
 
   return (
     <div className="relative h-dvh w-full overflow-hidden">
@@ -219,11 +216,13 @@ export default function App() {
         />
       )}
 
-      {gameState === 'gameover' && !activeAd && (
+      {gameState === 'gameover' && (
         <GameOverModal
           stats={stats}
           themeId={progress.selectedTheme}
           initialPlayerName={progress.playerName}
+          reviveLoading={reviveLoading}
+          reviveMessage={reviveMessage}
           onPlayAgain={startNewGame}
           onRevive={handleReviveRequest}
           onGoHome={handleGoHome}
@@ -235,12 +234,6 @@ export default function App() {
           onPlayerNameChange={handlePlayerNameChange}
         />
       )}
-
-      <MonetagAdOverlay
-        open={activeAd !== null}
-        adType={activeAd ?? 'interstitial'}
-        onComplete={handleAdComplete}
-      />
 
       <LeaderboardModal
         open={leaderboardOpen}

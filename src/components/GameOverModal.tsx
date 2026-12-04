@@ -7,6 +7,8 @@ interface GameOverModalProps {
   stats: RunStats;
   themeId: ThemeId;
   initialPlayerName: string;
+  reviveLoading?: boolean;
+  reviveMessage?: string | null;
   onPlayAgain: () => void;
   onRevive: () => void;
   onGoHome: () => void;
@@ -19,6 +21,8 @@ export function GameOverModal({
   stats,
   themeId,
   initialPlayerName,
+  reviveLoading = false,
+  reviveMessage = null,
   onPlayAgain,
   onRevive,
   onGoHome,
@@ -166,16 +170,30 @@ export function GameOverModal({
           <button
             type="button"
             onClick={onRevive}
-            disabled={stats.revivedUsed}
+            disabled={stats.revivedUsed || reviveLoading}
             className={`flex h-12 w-full items-center justify-center gap-2 rounded-2xl border text-sm font-semibold transition-all ${
-              stats.revivedUsed
-                ? 'cursor-not-allowed border-white/10 bg-white/5 text-white/40'
+              stats.revivedUsed || reviveLoading
+                ? 'cursor-not-allowed border-white/10 bg-white/5 text-white/45'
                 : 'glass-surface border-white/30 text-white hover:bg-white/20 active:scale-[0.98]'
             }`}
           >
             <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
-            {stats.revivedUsed ? 'Revive used' : 'Watch ad to revive'}
+            {stats.revivedUsed
+              ? 'Revive used'
+              : reviveLoading
+                ? 'Loading ad...'
+                : 'Watch ad to revive'}
           </button>
+
+          {reviveMessage && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-100"
+            >
+              {reviveMessage}
+            </p>
+          )}
         </div>
 
         {/* Secondary Navigation */}
