@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/Glass_Beats_v2/',
     plugins: [
       react(),
       tailwindcss(),

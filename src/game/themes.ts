@@ -1,5 +1,10 @@
 import type { ThemeConfig, ThemeId } from '../types/game';
 
+const BASE_URL =
+  typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+    ? import.meta.env.BASE_URL
+    : '/Glass_Beats_v2/';
+
 export const THEME_ORDER: ThemeId[] = ['neon', 'jungle', 'flowers', 'animals', 'aura'];
 
 export const THEMES: Record<ThemeId, ThemeConfig> = {
@@ -7,7 +12,7 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     id: 'neon',
     name: 'Neon',
     subtitle: 'Midnight glass with electric borders',
-    tileImage: '/assets/aistudio/17673_bf0f5a87.png',
+    tileImage: `${BASE_URL}assets/aistudio/17673_bf0f5a87.png`,
     backdropGradient:
       'radial-gradient(circle at 50% 15%, #162447 0%, #091124 55%, #050814 100%)',
     laneBg: 'rgba(10, 18, 40, 0.42)',
@@ -25,7 +30,7 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     id: 'jungle',
     name: 'Jungle',
     subtitle: 'Carved wooden planks wrapped in vines',
-    tileImage: '/assets/aistudio/17674_c907271b.png',
+    tileImage: `${BASE_URL}assets/aistudio/17674_c907271b.png`,
     backdropGradient:
       'radial-gradient(circle at 50% 25%, #154e32 0%, #0a2d1d 55%, #051810 100%)',
     laneBg: 'rgba(6, 32, 20, 0.44)',
@@ -43,7 +48,7 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     id: 'flowers',
     name: 'Flowers',
     subtitle: 'Smooth rose quartz glass with drifting petals',
-    tileImage: '/assets/aistudio/17675_4786a9b4.png',
+    tileImage: `${BASE_URL}assets/aistudio/17675_4786a9b4.png`,
     backdropGradient:
       'radial-gradient(circle at 50% 20%, #6d2e68 0%, #441948 58%, #260d2d 100%)',
     laneBg: 'rgba(46, 16, 54, 0.38)',
@@ -61,7 +66,7 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
     id: 'animals',
     name: 'Animals',
     subtitle: 'Warm amber glass stamped with paw prints',
-    tileImage: '/assets/aistudio/17676_11277a0b.png',
+    tileImage: `${BASE_URL}assets/aistudio/17676_11277a0b.png`,
     backdropGradient:
       'linear-gradient(180deg, #3b82c4 0%, #74bae8 38%, #f5c678 78%, #d9822b 100%)',
     laneBg: 'rgba(28, 25, 23, 0.24)',

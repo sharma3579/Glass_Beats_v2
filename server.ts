@@ -38,12 +38,16 @@ async function startServer() {
     });
   });
 
+  app.get('/', (_req, res) => {
+    res.redirect('/Glass_Beats_v2/');
+  });
+
   const distDir = path.resolve(process.cwd(), 'dist');
   const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(distDir);
 
   if (isProd) {
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.use('/Glass_Beats_v2', express.static(distDir));
+    app.get('/Glass_Beats_v2/*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
